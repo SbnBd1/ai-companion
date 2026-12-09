@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8"/>
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"/>
+<meta http-equiv="Pragma" content="no-cache"/>
+<meta http-equiv="Expires" content="0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Mira — AI Companion</title>
+<style>
+:root{--bg:#f4f6fb;--card:#ffffff;--text:#17202b;--mut:#677086;--line:#e5e8f0;--me:#2563eb;--bot:#eef2f8;--ok:#16a34a}
+[data-theme="dark"]{--bg:#0f1220;--card:#171c2e;--text:#eef2ff;--mut:#a5aec9;--line:#26304a;--bot:#202740}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg);color:var(--text)}
+.wrap{max-width:780px;margin:0 auto;padding:16px}
+.top{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}
+.logo{font-size:42px}.title h1{margin:0;font-size:26px}.title p{margin:4px 0 0;color:var(--mut)}
+.lang{display:flex;gap:8px;flex-wrap:wrap}.btn,button,input{font:inherit}
+.btn{padding:10px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer}
+.btn.on{background:var(--me);color:#fff;border-color:var(--me)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin-top:16px;box-shadow:0 8px 30px rgba(0,0,0,.06)}
+.chat{height:460px;overflow:auto;padding:6px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:82%;padding:11px 14px;border-radius:18px;line-height:1.5;white-space:pre-wrap}
+.me{align-self:flex-end;background:var(--me);color:#fff;border-bottom-right-radius:6px}
+.bot{align-self:flex-start;background:var(--bot);border-bottom-left-radius:6px}
+.meta{font-size:12px;color:var(--mut);margin-top:4px}
+.typing{opacity:.7}
+.quick{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.chip{padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);cursor:pointer;color:var(--text)}
+.row{display:flex;gap:10px;margin-top:12px}.row input{flex:1;padding:13px 14px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--text)}
+.send{background:var(--me);color:#fff;border:0;padding:13px 18px;border-radius:14px;cursor:pointer;font-weight:700}
+.note{margin:14px 0 24px;color:var(--mut);font-size:14px;line-height:1.6}
+@media(max-width:560px){.chat{height:420px}.msg{max-width:92%}.title h1{font-size:22px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="top">
+<div style="display:flex;gap:12px;align-items:center"><img src="avatar.png" alt="Mira" style="width:72px;height:72px;object-fit:cover;border-radius:50%;border:3px solid var(--me)"/>
+<div class="title"><h1 id="t">Mira — AI Companion</h1><p id="s">বাংলা · ফরাসি · ইংরেজিতে কথা বলে</p></div></div>
+<div class="lang">
+<button class="btn on" data-l="bn">বাংলা</button><button class="btn" data-l="fr">Français</button><button class="btn" data-l="en">English</button>
+<button class="btn" id="theme">🌙 Dark</button>
+</div></div>
+<div class="card">
+<div id="chat" class="chat"></div>
+<div class="quick" id="quick"></div>
+<div class="row"><input id="in" placeholder="লেখো…" autocomplete="off"/><button class="send" id="send">পাঠাও</button></div>
+<p class="note" id="note">ইন্টারনেট লাগবে — AI Pollinations সার্ভার ব্যবহার করে। আগে থেকে কিছু সেভ করা হয় না। iPhone-এ হোম স্ক্রিনে যোগ করতে: Safari → Share → Add to Home Screen।</p>
+</div>
+</div>
+<script>
+let lang='bn', history=[], busy=false;
+const T={
+bn:{h:'Mira — AI Companion',s:'বাংলা · ফরাসি · ইংরেজিতে কথা বলে',ph:'লেখো…',bt:'পাঠাও',no:'ইন্টারনেট লাগবে — AI Pollinations সার্ভার ব্যবহার করে। ফ্রি সার্ভার ধীর হতে পারে, উত্তর আসতে 10-30 সেকেন্ড লাগতে পারে। iPhone-এ হোম স্ক্রিনে যোগ করতে: Safari → Share → Add to Home Screen।',hi:'আসসালামু আলাইকুম শাব! আমি Mira, তোমার AI companion friend. বাংলা, French বা English — যেকোনোটিতে কথা বলো, আমি পাশে আছি। একটা কথা পাঠাও, আমি উত্তর দেবো।',qs:['আমার নাম কি?','তুমি কত ভাষা জানো?','ফরাসিতে Bonjour মানে কী?'],fb:'AI সার্ভার এখন ব্যস্ত (ফ্রি লিমিট)। 45 সেকেন্ড দাঁড়িয়ে আবার চেষ্টা করো — একই প্রশ্ন আবার পাঠাও।',thinking:'AI ভাবছে… একটু দাঁড়াও (10-30 সেকেন্ড)'},
+fr:{h:'Mon Chatbot IA',s:'Il parle en Bengali · Français · Anglais',ph:'Écris…',bt:'Envoyer',no:'Connexion requise — serveur AI Pollinations gratuit. La réponse peut prendre 10-30 secondes. iPhone : Safari → Partager → Sur l’écran d’accueil.',hi:'Assalamou Alaikoum Shab ! Écris en bengali, français ou anglais. Envoie une question, attends la réponse, puis envoie la suivante.',qs:['Comment tu t’appelles ?','Pourquoi le ciel est bleu ?','Apprends-moi un mot en français'],fb:'Le serveur IA est occupé (limite gratuite). Attends 45 secondes, puis renvoie la même question.',thinking:'L’IA réfléchit… attends un peu (10-30 s)'},
+en:{h:'My AI Chatbot',s:'It talks in Bengali · French · English',ph:'Write…',bt:'Send',no:'Needs internet — free AI Pollinations server. Reply may take 10-30 seconds. iPhone: Safari → Share → Add to Home Screen.',hi:'Assalamu Alaikum Shab! Write in Bengali, French or English. Send one question, wait for the reply, then send the next.',qs:['What is my name?','Tell me a joke','Explain gravity simply'],fb:'AI server is busy (free limit). Wait 45 seconds, then try again.',thinking:'AI is thinking… please wait (10-30 s)'}
+};
+const chat=document.getElementById('chat'), inp=document.getElementById('in'), send=document.getElementById('send'), quick=document.getElementById('quick');
+function esc(s){const d=document.createElement('div');d.textContent=s;return d.innerHTML}
+function bubble(who,text){const m=document.createElement('div');m.className='msg '+who;m.innerHTML=esc(text)+'<div class="meta">'+(who==='me'?'তুমি / You / Toi':'Mimi · AI')+'</div>';chat.appendChild(m);chat.scrollTop=chat.scrollHeight;return m}
+function setLang(l){lang=l;document.querySelectorAll('[data-l]').forEach(b=>b.classList.toggle('on',b.dataset.l===l));document.title=T[l].h;document.getElementById('t').textContent=T[l].h;document.getElementById('s').textContent=T[l].s;inp.placeholder=T[l].ph;send.textContent=T[l].bt;document.getElementById('note').textContent=T[l].no;quick.innerHTML=T[l].qs.map(q=>'<button class="chip">'+esc(q)+'</button>').join('');document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>ask(c.textContent))}
+document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>setLang(b.dataset.l));
+document.getElementById('theme').onclick=e=>{const dark=document.documentElement.dataset.theme==='dark';document.documentElement.dataset.theme=dark?'light':'dark';e.target.textContent=dark?'🌙 Dark':'☀️ Light';localStorage.setItem('chatbot-theme',dark?'light':'dark')};
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function fetchAI(prompt){
+  const models=['openai-fast','openai-fast','openai-fast'];
+  for(let attempt=0; attempt<4; attempt++){
+    const model=models[Math.min(attempt,1)];
+    const seed=42+attempt+Math.floor(Math.random()*100);
+    try{
+      const ctrl=new AbortController(); const to=setTimeout(()=>ctrl.abort(),60000);
+      let r;
+      try{ r=await fetch('https://text.pollinations.ai/'+encodeURIComponent(prompt)+'?model='+model+'&seed='+seed+'&referrer=mimi-chatbot',{signal:ctrl.signal}); } finally{ clearTimeout(to); }
+      const txt=(await r.text()).trim();
+      if(!r.ok){
+        if(r.status===402||r.status===429){
+          let waitSec=10;
+          try{ const j=JSON.parse(txt); }catch(e){}
+          const ra=r.headers.get('Retry-After'); if(ra&&!isNaN(Number(ra))) waitSec=Number(ra);
+          if(attempt<3){ await wait(Math.min(waitSec*1000,40000)); continue; }
+        }
+        throw new Error('http '+r.status);
+      }
+      if(!txt) throw new Error('empty');
+      if(txt.startsWith('{') && txt.includes('"success":false')){ if(attempt<3){ await wait(20000); continue; } throw new Error('rate'); }
+      return txt;
+    }catch(e){
+      if(attempt===3) throw e;
+      await wait(8000);
+    }
+  }
+  throw new Error('fail');
+}
+async function ask(text){if(!text.trim()||busy)return;busy=true;bubble('me',text);history.push({role:'user',content:text});const tp=bubble('bot',T[lang].thinking);
+try{
+const p='You are Mira, a friendly, warm AI companion friend for Shab. Talk naturally in Bengali, French or English as the user uses. Keep it friendly and wholesome, 2-4 sentences. Reply only in the language of the user message below. Keep it short, 2-4 sentences. User: '+text;
+const out=await fetchAI(p);
+tp.remove();bubble('bot',out);history.push({role:'assistant',content:out});
+}catch(e){tp.remove();bubble('bot',T[lang].fb)}
+busy=false;inp.value='';inp.focus()}
+send.onclick=()=>ask(inp.value);inp.onkeydown=e=>{if(e.key==='Enter')ask(inp.value)};
+if(localStorage.getItem('chatbot-theme')==='dark'){document.documentElement.dataset.theme='dark';document.getElementById('theme').textContent='☀️ Light'}
+setLang('bn');bubble('bot',T.bn.hi);
+</script>
+</body>
+</html>
